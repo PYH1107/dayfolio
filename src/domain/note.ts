@@ -1402,7 +1402,7 @@ export function insertAfterBlock(content: string, line: number, expected: string
 /** 只取配置标题或旧标题「## 五年日记」下第一段（分点写的一条一行）；没有总结节就返回空串。 */
 export function ownSummary(content: string | NoteStructure, heading: string, aliases = ''): string {
 	const note = structureOf(content);
-	for (const h of [heading, ...aliases.split(/[,\uFF0C\n]/).map((s) => s.trim()).filter(Boolean), '## 五年日记']) {
+	for (const h of [heading, ...aliases.split(/[,\uFF0C\n]/).map((s) => s.trim()).filter(Boolean), '## 五年日记', '## 五年日記']) {
 		if (findHeading(note.lines, h, note) >= 0) return firstParagraph(note, h);
 	}
 	return '';
@@ -1415,7 +1415,7 @@ export function summaryOf(content: string | NoteStructure, heading: string, alia
 	if (summary) return summary;
 	const { lines } = note;
 	// 总结节存在但为空时仍返回空串，保留旧行为，不带出别处的正文。
-	if ([heading, ...aliases.split(/[,\uFF0C\n]/).filter((h) => h.trim()), '## 五年日记'].some((h) => findHeading(lines, h, note) >= 0)) return '';
+	if ([heading, ...aliases.split(/[,\uFF0C\n]/).filter((h) => h.trim()), '## 五年日记', '## 五年日記'].some((h) => findHeading(lines, h, note) >= 0)) return '';
 	for (let i = note.from; i < lines.length; i++) {
 		const l = (lines[i] ?? '').trim();
 		if (!l || note.headingAt.has(i) || note.hidden.has(i)) continue;

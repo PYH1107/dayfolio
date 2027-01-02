@@ -4,7 +4,7 @@ import { DEFAULT_SETTINGS, SCRIPT_FONTS } from './defaults';
 import { cleanSharedFolder } from './sharedFolders';
 
 const choices: Record<string, readonly unknown[]> = {
-	language: ['auto', 'zh', 'en'], dailyMode: ['core', 'independent'], weekStart: [0, 1],
+	language: ['auto', 'zh', 'zh-TW', 'en'], dailyMode: ['core', 'independent'], weekStart: [0, 1],
 	weekStyle: ['grid', 'timeline'], defaultView: ['week', 'month', 'five'],
 	folderLayout: ['flat', 'nested', 'shared'], scriptFont: [...SCRIPT_FONTS.map(([id]) => id), 'local'],
 };

@@ -7,11 +7,12 @@ export const COLORS: [ColorKey, string][] = [
 ];
 
 export const CHROMATIC_COLORS: readonly ColorKey[] = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple'];
+const COLORS_TW: Partial<Record<string, ColorKey>> = { '紅': 'red', '黃': 'yellow', '綠': 'green', '藍': 'blue' };
 /** 视觉色槽的中英文名称转键；认不出就空。 */
 export function colorKey(v: unknown): ColorKey | undefined {
 	if (typeof v !== 'string') return undefined;
 	const s = v.trim().toLowerCase();
-	return COLORS.find(([k, label]) => k === s || label === s)?.[0];
+	return COLORS_TW[s] ?? COLORS.find(([k, label]) => k === s || label === s)?.[0];
 }
 
 export function colorLabel(k: ColorKey): string {

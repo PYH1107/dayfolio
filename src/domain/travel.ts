@@ -2,7 +2,7 @@
 // 正文按天写 `## 5月1日 小标题`（也认 `## 2026-05-01 …`、`## 第 1 天 · 5月1日 …`），图片用标准嵌入。
 // 拼贴的位置和大小存在插件设置里，正文里不写任何排版数据。这里全是纯函数。
 import { TRAVEL_AVAILABLE } from './features';
-import { words } from '../i18n';
+import { isZh, words, type Lang } from '../i18n';
 import { addDays, diffDays } from './dates';
 import { noteLines } from './note';
 import { scanImageEmbeds, type Embed } from './stickers';
@@ -29,16 +29,20 @@ export interface TripSlot { x: number; y: number; w: number }
 export type TravelLayouts = Record<string, Record<string, TripSlot>>;
 
 const KEYS = {
-	start: ['开始', 'start'], end: ['结束', 'end'], places: ['地点', 'places', 'cities', '城市'], coords: ['坐标', 'coords', 'coordinates'],
-	cover: ['封面', 'cover'], period: ['期间', 'period'], color: ['颜色', 'color'],
+	start: ['开始', '開始', 'start'], end: ['结束', '結束', 'end'], places: ['地点', '地點', 'places', 'cities', '城市'], coords: ['坐标', '座標', 'coords', 'coordinates'],
+	cover: ['封面', 'cover'], period: ['期间', '期間', 'period'], color: ['颜色', '顏色', 'color'],
 } as const;
+const TW_TRIP_KEYS: Record<keyof typeof KEYS, string> = {
+	start: '開始', end: '結束', places: '地點', coords: '座標', cover: '封面', period: '期間', color: '顏色',
+};
 export const TRIP_COLORS = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'gray'] as const;
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
 /** 属性里第一个存在的键名（写回时沿用用户已有的键） */
-export function tripKey(fm: Record<string, unknown> | undefined, field: keyof typeof KEYS, lang: 'zh' | 'en' = 'zh'): string {
+export function tripKey(fm: Record<string, unknown> | undefined, field: keyof typeof KEYS, lang: Lang = 'zh'): string {
 	const hit = KEYS[field].find((k) => fm && k in fm);
-	return hit ?? (lang === 'zh' ? KEYS[field][0] : KEYS[field].find((k) => /^[a-z]/.test(k))!);
+	if (hit) return hit;
+	return lang === 'zh-TW' ? TW_TRIP_KEYS[field] : lang === 'zh' ? KEYS[field][0] : KEYS[field].find((k) => /^[a-z]/.test(k))!;
 }
 /** 属性值里的文字：只取字符串、数字和布尔，列表或对象当空。 */
 export function scalarText(v: unknown): string {
@@ -187,9 +191,9 @@ export function cleanTravelLayouts(value: unknown): TravelLayouts {
 }
 
 /** 新旅行笔记：属性 + 每天一个小标题（最多 31 天） */
-export function newTripNote(opts: { start: string; end: string; period?: string; lang?: 'zh' | 'en' }): string {
-	const zh = (opts.lang ?? 'zh') === 'zh', n = Math.min(31, tripDays(opts.start, opts.end));
-	const k = (f: keyof typeof KEYS) => tripKey(undefined, f, zh ? 'zh' : 'en');
+export function newTripNote(opts: { start: string; end: string; period?: string; lang?: Lang }): string {
+	const lang = opts.lang ?? 'zh', zh = isZh(lang), n = Math.min(31, tripDays(opts.start, opts.end));
+	const k = (f: keyof typeof KEYS) => tripKey(undefined, f, lang);
 	const fm = ['---', `${k('start')}: ${opts.start}`, `${k('end')}: ${opts.end || opts.start}`];
 	if (opts.period) fm.push(`${k('period')}: ${/^[\p{L}\p{N} _-]+$/u.test(opts.period) ? opts.period : JSON.stringify(opts.period)}`);
 	fm.push(`${k('places')}: []`, '---', '');

@@ -171,14 +171,18 @@ beforeEach(() => {
 afterEach(() => { cancelPending(); vi.useRealTimers(); vi.restoreAllMocks(); setLang('zh'); getLanguage.mockReturnValue('zh'); });
 
 describe('Obsidian is the only display language source', () => {
-	it.each(['zh', 'zh-cn', 'zh-TW', 'zh-Hant'])('%s selects Chinese', (locale) => {
+	it.each(['zh', 'zh-cn', 'zh-Hans'])('%s selects Simplified Chinese', (locale) => {
 		expect(obsidianLanguage(() => locale, () => 'en')).toBe('zh');
+	});
+	it.each(['zh-TW', 'zh-tw', 'zh-HK', 'zh-Hant'])('%s selects Traditional Chinese (zh-TW)', (locale) => {
+		expect(obsidianLanguage(() => locale, () => 'en')).toBe('zh-TW');
 	});
 	it.each(['en', 'en-US', 'ja', 'fr', 'de', 'ko', 'ru'])('%s selects English even when moment is Chinese', (locale) => {
 		expect(obsidianLanguage(() => locale, () => 'zh-cn')).toBe('en');
 	});
 	it('falls back without the API, including throwing or empty locale readers', () => {
-		expect(obsidianLanguage(undefined, () => 'zh-tw')).toBe('zh');
+		expect(obsidianLanguage(undefined, () => 'zh-cn')).toBe('zh');
+		expect(obsidianLanguage(undefined, () => 'zh-tw')).toBe('zh-TW');
 		expect(obsidianLanguage(() => { throw new Error('Unavailable'); }, () => 'fr')).toBe('en');
 		expect(obsidianLanguage()).toBe('en');
 		expect(obsidianLanguage(undefined, () => { throw new Error('Unavailable'); })).toBe('en');
@@ -215,8 +219,12 @@ describe('Obsidian is the only display language source', () => {
 		const refresh = vi.fn(); plugin.onRefresh(refresh);
 		const poll = vi.mocked(window.setInterval).mock.calls[0]![0] as () => void;
 		getLanguage.mockReturnValue('zh-tw'); poll();
+		expect(getLang()).toBe('zh-TW');
 		expect(plugin.showLunar()).toBe(true);
 		expect(refresh).toHaveBeenCalled(); expect(update).toHaveBeenCalled();
+		expect(commands.find((command) => command.id === 'open-planner')?.name).toBe('打開手帳');
+		getLanguage.mockReturnValue('zh-cn'); poll();
+		expect(getLang()).toBe('zh');
 		expect(commands.find((command) => command.id === 'open-planner')?.name).toBe('打开手账');
 		getLanguage.mockReturnValue('ja'); await plugin.saveSettings();
 		expect(getLang()).toBe('en'); expect(plugin.showLunar()).toBe(false); expect(refresh).toHaveBeenCalled();
@@ -1138,7 +1146,7 @@ const DEFERRED: Record<string, string[]> = {
 const COMPAT_CJK: Record<string, readonly string[]> = {
 	'domain/category.ts': ['期间/'],
 	'domain/stickers.ts': ['/^(照片|Photos)$/i'], // Existing Markdown headings in both languages.
-	'domain/colors.ts': ['红', '橙', '黄', '绿', '青', '蓝', '紫', '灰'],
+	'domain/colors.ts': ['红', '橙', '黄', '绿', '青', '蓝', '紫', '灰', '紅', '黃', '綠', '藍'],
 	'domain/dates.ts': [
 		'初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
 		'十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
@@ -1155,32 +1163,33 @@ const COMPAT_CJK: Record<string, readonly string[]> = {
 		'小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至',
 	],
 	'domain/mood.ts': [
-		'很差', '不太好', '一般', '不错', '很好',
-		'开心', '高兴', '愉快', '快乐', '幸福', '满足',
-		'平静', '松弛', '惬意', '舒服', '安静', '放松',
-		'还行', '普通',
-		'充实', '干劲', '专注', '成就感', '开心推进', '兴奋',
-		'期待', '心动', '浪漫', '小确幸', '甜',
-		'疲惫', '累', '困', '放空', '疲倦',
-		'难过', '低落', '失落', '委屈', '伤心', '不开心', '不高兴',
-		'烦躁', '郁闷', '焦虑', '压力', '生气', '烦',
+		'很差', '不太好', '一般', '不错', '很好', '不錯',
+		'开心', '高兴', '愉快', '快乐', '幸福', '满足', '開心', '高興', '快樂', '滿足',
+		'平静', '松弛', '惬意', '舒服', '安静', '放松', '平靜', '鬆弛', '愜意', '安靜', '放鬆',
+		'还行', '普通', '還行',
+		'充实', '干劲', '专注', '成就感', '开心推进', '兴奋', '充實', '幹勁', '專注', '開心推進', '興奮',
+		'期待', '心动', '浪漫', '小确幸', '甜', '心動', '小確幸',
+		'疲惫', '累', '困', '放空', '疲倦', '疲憊', '睏',
+		'难过', '低落', '失落', '委屈', '伤心', '不开心', '不高兴', '難過', '傷心', '不開心', '不高興',
+		'烦躁', '郁闷', '焦虑', '压力', '生气', '烦', '煩躁', '鬱悶', '焦慮', '壓力', '生氣', '煩',
 	],
-	'domain/note.ts': ['## 快速笔记', '## 日程', '## 待办', '## 五年日记'],
+	'domain/note.ts': ['## 快速笔记', '## 日程', '## 待办', '## 五年日记', '## 五年日記'],
 	'domain/project.ts': [
-		'项目', '暂停', '已交付', '已完成', '完成', '归档', '进行中',
-		'状态', '截止', '截止日期', '开始', '里程碑', '## 里程碑',
-		'定位', '目标', '终点', '愿景',
-		'type: 项目', '状态: 进行中', '截止:',
-		'/(^|\\/)[^/]*(模板|template)[^/]*\\//i', '/模板|template/i',
+		'项目', '專案', '項目', '暂停', '暫停', '已交付', '已完成', '完成', '归档', '歸檔', '封存', '进行中', '進行中',
+		'状态', '狀態', '截止', '截止日期', '开始', '開始', '里程碑', '## 里程碑',
+		'定位', '目标', '目標', '终点', '終點', '愿景', '願景',
+		'type: 项目', '状态: 进行中', 'type: 專案', '狀態: 進行中', '截止:',
+		'/(^|\\/)[^/]*(模板|範本|template)[^/]*\\//i', '/模板|範本|template/i',
 	],
 	'domain/properties.ts': [
 		'习惯', '频率', '开始', '结束', '显示在侧栏', '心情', '状态', '截止', '项目', '工作日', '每天',
-		'每周', '次', '每', '天', '/^每周\\s*(\\d+)\\s*次$/', '/^每\\s*(\\d+)\\s*天$/', '/^每周(\\d+)次$/', '/^每(\\d+)天$/',
+		'習慣', '頻率', '開始', '結束', '顯示在側欄', '狀態', '專案', '項目',
+		'每周', '每週', '次', '每', '天', '/^每[周週]\\s*(\\d+)\\s*次$/', '/^每\\s*(\\d+)\\s*天$/', '/^每周(\\d+)次$/', '/^每(\\d+)天$/',
 	],
 	'domain/share.ts': ['其他'],
-	'domain/task.ts': ['(来源', '（来源', '/[（(]来源[:：][^)）]*[)）]/'],
+	'domain/task.ts': ['(来源', '（来源', '(來源', '（來源', '/[（(](?:来源|來源)[:：][^)）]*[)）]/'],
 	'domain/timeline.ts': ['/：/g'],
-	'data/actions.ts': ['心情', '习惯', '频率', '开始', '结束', '显示在侧栏'],
+	'data/actions.ts': ['心情', '习惯', '频率', '开始', '结束', '显示在侧栏', '状态', '狀態', '頻率'],
 	'data/dailyNotes.ts': ['YYYY年MM月', 'YYYY年', 'MM月'],
 	'data/habits.ts': ['频率', '开始', '结束', '显示在侧栏', '习惯'],
 	'data/index.ts': ['心情', '习惯'],
@@ -1188,8 +1197,22 @@ const COMPAT_CJK: Record<string, readonly string[]> = {
 	'domain/travel-geo.ts': ['/[市县区]$/'], // 地名后缀，查城市坐标时去掉。
 	// #189 书影音笔记的属性名、类别和状态写法（含豆瓣、微信读书、Web Clipper 的常见写法），只用于识别笔记。
 	'domain/media.ts': [
-		'书影音', '书', '书籍', '图书', '读书', '影视', '电影', '剧集', '电视剧', '纪录片', '动画', '番剧', '音乐', '专辑', '单曲', '播客', '想读', '想看', '想听', '待读', '待看', '待听', '未读', '未看', '未听', '在读', '在看', '在听', '正在读', '正在看', '正在听', '阅读中', '读到', '读过', '看过', '听过', '读完', '看完', '听完', '已读', '已看', '已听', '完成', '已完成', '/(\\d{4})\\s*[-/.年]\\s*(\\d{1,2})\\s*[-/.月]\\s*(\\d{1,2})/', '标题', '书名', '片名', '名称', '作者', '导演', '音乐人', '歌手', '艺术家', '主播', '创作者', '节目', '封面', '海报', '状态', '阅读状态', '评分', '我的评分', '星级', '开始', '开始日期', '开始阅读', '开始时间', '完成日期', '标记日期', '短评', '书评', '影评', '乐评', '感想', '划线', '摘录', '书摘', '简介', '内容简介', '链接', '来源', '类型', '类别', '别名', '读', '看', '听', '想', '在', '过',
-		'年份', '出版年', '上映日期', '发行时间',
+		'书影音', '书', '书籍', '图书', '读书', '書', '書籍', '圖書', '讀書',
+		'影视', '电影', '剧集', '电视剧', '纪录片', '动画', '番剧', '影視', '電影', '劇集', '電視劇', '紀錄片', '動畫', '番劇',
+		'音乐', '专辑', '单曲', '播客', '音樂', '專輯', '單曲',
+		'想读', '想看', '想听', '待读', '待看', '待听', '未读', '未看', '未听', '想讀', '想聽', '待讀', '待聽', '未讀', '未聽',
+		'在读', '在看', '在听', '正在读', '正在看', '正在听', '阅读中', '读到', '在讀', '在聽', '正在讀', '正在聽', '閱讀中', '讀到',
+		'读过', '看过', '听过', '读完', '看完', '听完', '已读', '已看', '已听', '完成', '已完成', '讀過', '看過', '聽過', '讀完', '聽完', '已讀', '已聽',
+		'/(\\d{4})\\s*[-/.年]\\s*(\\d{1,2})\\s*[-/.月]\\s*(\\d{1,2})/',
+		'标题', '书名', '片名', '名称', '標題', '書名', '名稱',
+		'作者', '导演', '音乐人', '歌手', '艺术家', '主播', '主持人', '创作者', '节目', '導演', '音樂人', '藝術家', '創作者', '節目',
+		'封面', '海报', '海報', '状态', '阅读状态', '狀態', '閱讀狀態', '评分', '我的评分', '星级', '評分', '我的評分', '星級',
+		'开始', '开始日期', '开始阅读', '开始时间', '開始', '開始日期', '開始閱讀', '開始時間',
+		'完成日期', '标记日期', '標記日期', '短评', '书评', '影评', '乐评', '感想', '短評', '書評', '影評', '樂評',
+		'划线', '摘录', '书摘', '劃線', '摘錄', '書摘', '简介', '内容简介', '簡介', '內容簡介',
+		'链接', '来源', '鏈接', '連結', '來源', '类型', '类别', '别名', '類型', '類別', '別名',
+		'读', '看', '听', '想', '在', '过', '讀', '聽', '過', '/[讀聽過]/', '/[读听过]/',
+		'年份', '出版年', '上映日期', '发行时间', '發行時間',
 	],
 	// #189 剪藏模板：豆瓣、小宇宙等中文站点的模板内容，导出给 Web Clipper 使用。
 	'domain/media-clipper.ts': [
@@ -1197,7 +1220,7 @@ const COMPAT_CJK: Record<string, readonly string[]> = {
 	],
 	// #226 旅行笔记的属性键、按天小标题与日期段写法（跟随笔记语言）。
 	'domain/travel.ts': [
-		'开始', '结束', '地点', '城市', '坐标', '封面', '期间', '颜色', '年', '月', '日',
+		'开始', '结束', '地点', '城市', '坐标', '封面', '期间', '颜色', '開始', '結束', '地點', '座標', '期間', '顏色', '年', '月', '日',
 		'/^(?:第\\s*(\\d+)\\s*天|day\\s*(\\d+))\\s*[·・.,，:：\\-—]?\\s*/i', '/^(?:(\\d{4})年)?(\\d{1,2})月(\\d{1,2})日/',
 	],
 	'settings/defaults.ts': ['## 今日会议概要'],

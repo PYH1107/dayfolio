@@ -19,7 +19,7 @@ export function sharedFolderSettings(saved: Record<string, unknown>, lang: Lang)
 	return {
 		sharedFolder: cleanSharedFolder(saved.sharedFolder) || DEFAULT_SHARED_FOLDER,
 		habitsInSharedFolder: saved.habitsInSharedFolder === true,
-		sharedHabitFolderName: name === storageDefaults('en').habitFolder || name === storageDefaults('zh').habitFolder
+		sharedHabitFolderName: name === storageDefaults('en').habitFolder || name === storageDefaults('zh').habitFolder || name === storageDefaults('zh-TW').habitFolder
 			? name : storageDefaults(lang).habitFolder,
 		previousSharedFolders: folders(saved.previousSharedFolders),
 		previousHabitFolders: folders(saved.previousHabitFolders),

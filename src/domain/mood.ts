@@ -38,14 +38,14 @@ export interface MoodSticker { kind: StickerKind; label: string }
 const LEVEL_KINDS: StickerKind[] = ['upset', 'sad', 'flat', 'calm', 'happy'];
 
 const ALIASES: Record<Exclude<StickerKind, 'plain'>, string[]> = {
-	happy: ['开心', '高兴', '愉快', '快乐', '幸福', '满足', '很好', '😊', '😄', '😁', '😀', 'happy', 'glad', 'joyful', 'great', 'good'],
-	calm: ['平静', '松弛', '惬意', '舒服', '安静', '放松', '不错', '😌', '🙂', '☺', 'calm', 'relaxed', 'peaceful', 'chill', 'fine'],
-	flat: ['一般', '还行', '普通', '😐', '😶', 'meh', 'okay', 'ok', 'neutral', 'so-so'],
-	bright: ['充实', '干劲', '专注', '成就感', '开心推进', '兴奋', '🤩', '✨', '💪', 'productive', 'focused', 'energetic', 'excited', 'proud'],
-	love: ['期待', '心动', '浪漫', '小确幸', '甜', '🥰', '😍', '💕', 'love', 'loved', 'romantic', 'hopeful'],
-	tired: ['疲惫', '累', '困', '放空', '疲倦', '😪', '😴', '🥱', 'tired', 'sleepy', 'exhausted', 'drained'],
-	sad: ['难过', '低落', '失落', '委屈', '伤心', '不开心', '不高兴', '不太好', '😢', '😔', '🙁', '😞', '😭', 'sad', 'down', 'blue', 'unhappy'],
-	upset: ['烦躁', '郁闷', '焦虑', '压力', '生气', '烦', '很差', '😤', '😣', '😠', '😡', 'upset', 'annoyed', 'anxious', 'stressed', 'angry', 'awful'],
+	happy: ['开心', '高兴', '愉快', '快乐', '幸福', '满足', '很好', '開心', '高興', '快樂', '滿足', '😊', '😄', '😁', '😀', 'happy', 'glad', 'joyful', 'great', 'good'],
+	calm: ['平静', '松弛', '惬意', '舒服', '安静', '放松', '不错', '平靜', '鬆弛', '愜意', '安靜', '放鬆', '不錯', '😌', '🙂', '☺', 'calm', 'relaxed', 'peaceful', 'chill', 'fine'],
+	flat: ['一般', '还行', '普通', '還行', '😐', '😶', 'meh', 'okay', 'ok', 'neutral', 'so-so'],
+	bright: ['充实', '干劲', '专注', '成就感', '开心推进', '兴奋', '充實', '幹勁', '專注', '開心推進', '興奮', '🤩', '✨', '💪', 'productive', 'focused', 'energetic', 'excited', 'proud'],
+	love: ['期待', '心动', '浪漫', '小确幸', '甜', '心動', '小確幸', '🥰', '😍', '💕', 'love', 'loved', 'romantic', 'hopeful'],
+	tired: ['疲惫', '累', '困', '放空', '疲倦', '疲憊', '睏', '😪', '😴', '🥱', 'tired', 'sleepy', 'exhausted', 'drained'],
+	sad: ['难过', '低落', '失落', '委屈', '伤心', '不开心', '不高兴', '不太好', '難過', '傷心', '不開心', '不高興', '😢', '😔', '🙁', '😞', '😭', 'sad', 'down', 'blue', 'unhappy'],
+	upset: ['烦躁', '郁闷', '焦虑', '压力', '生气', '烦', '很差', '煩躁', '鬱悶', '焦慮', '壓力', '生氣', '煩', '😤', '😣', '😠', '😡', 'upset', 'annoyed', 'anxious', 'stressed', 'angry', 'awful'],
 };
 
 const LATIN = /^[a-z-]+$/;

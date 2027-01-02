@@ -9,7 +9,7 @@
 	import InlineText from '../InlineText.svelte';
 	import { PLANNER_VIEW } from '../PlannerView';
 	import YearHabits from './YearHabits.svelte';
-	import { dateRange, getLang, shortDateRange, t, words } from '../../i18n';
+	import { dateRange, isZh, shortDateRange, t, words } from '../../i18n';
 	import {
 		loadYearNotes,
 		yearModel,
@@ -117,7 +117,7 @@
 			{@const monthMedia = plugin.settings.mediaEnabled === false || plugin.settings.mediaPosters === false || plugin.index.sandboxed ? [] : mediaIn(row.anchor.slice(0, 7))}
 			<section class="lp-yr-month" class:is-quiet={!note?.sentence && !row.highlights.length && !monthStickers.total}>
 				{#snippet monthHead()}
-					<span class="lp-yr-month-number" class:is-now={row.current}>{row.month}{#if getLang() === 'zh'}<small>{t('月')}</small>{/if}</span>
+					<span class="lp-yr-month-number" class:is-now={row.current}>{row.month}{#if isZh()}<small>{t('月')}</small>{/if}</span>
 					<span class="lp-yr-script" lang="en">{words.monthEn(row.month)}</span>
 					{#if row.noteDays || row.doneTasks}
 						<span class="lp-yr-month-count"><span>{t('{n} 天', { n: row.noteDays })}</span><span>{t('完成 {n} 条', { n: row.doneTasks })}</span></span>

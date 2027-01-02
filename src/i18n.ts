@@ -1,7 +1,7 @@
 // 界面文字的唯一出处。画面里只写中文原文、经 t() 取当前语言；英文只在这里。
 // 语言只跟随 Obsidian；用户写的内容、已存目录和标题不翻译。
 
-export type Lang = 'zh' | 'en';
+export type Lang = 'zh' | 'zh-TW' | 'en';
 
 let lang: Lang = 'zh';
 
@@ -13,12 +13,20 @@ export function getLang(): Lang {
 	return lang;
 }
 
+export function isZh(l: Lang = lang): boolean {
+	return l === 'zh' || l === 'zh-TW';
+}
+
 /** 宿主 API 在入口注入；词典、纯规则和测试不依赖 Obsidian 运行时。 */
 export function obsidianLanguage(getLanguage?: () => string, momentLocale?: () => string): Lang {
 	for (const read of [getLanguage, momentLocale]) {
 		try {
 			const value = read?.();
-			if (typeof value === 'string' && value.trim()) return value.trim().toLowerCase().startsWith('zh') ? 'zh' : 'en';
+			if (typeof value === 'string' && value.trim()) {
+				const v = value.trim().toLowerCase();
+				if (!v.startsWith('zh')) return 'en';
+				return /^zh[-_](?:tw|hk|mo|hant)(?:\b|[-_]|$)/.test(v) ? 'zh-TW' : 'zh';
+			}
 		} catch { /* 旧宿主没有 API 时继续回退；不读取 Obsidian 的内部存储。 */ }
 	}
 	return 'en';
@@ -26,15 +34,15 @@ export function obsidianLanguage(getLanguage?: () => string, momentLocale?: () =
 
 /** 中文农历没有英文展示；已有 showLunar: true 也不能把中文带进英文界面。 */
 export function showLunarDates(preference: boolean | null): boolean {
-	return lang === 'zh' && preference !== false;
+	return isZh(lang) && preference !== false;
 }
 
 /** Stored heading aliases stay fixed in both interface languages. */
-export const MONTHLY_SUMMARY_FALLBACKS = ['月度总结', '月度复盘', '本月总结', '本月复盘', 'Monthly review', 'Monthly summary'] as const;
-export const WEEKLY_SUMMARY_FALLBACKS = ['本周总结', '周总结', '本周复盘', 'Weekly summary', 'Weekly review'] as const;
+export const MONTHLY_SUMMARY_FALLBACKS = ['月度总结', '月度复盘', '本月总结', '本月复盘', '月度總結', '月度復盤', '本月總結', '本月復盤', 'Monthly review', 'Monthly summary'] as const;
+export const WEEKLY_SUMMARY_FALLBACKS = ['本周总结', '周总结', '本周复盘', '本週總結', '週總結', '本週復盤', '本周總結', 'Weekly summary', 'Weekly review'] as const;
 
 /** 日程行尾实测标记是持久化的 Markdown 语法，读取始终接受两种语言。 */
-export const ACTUAL_MARK = { zh: '实', en: 'actual' } as const;
+export const ACTUAL_MARK = { zh: '实', 'zh-TW': '實', en: 'actual' } as const;
 
 const EN: Record<string, string> = {
 	// 旅行
@@ -609,13 +617,50 @@ const EN: Record<string, string> = {
 	'已导出 {n} 个模板到 {path}。打开 Web Clipper 设置，进入任一模板，点右上角「导入」选择这些文件': 'Exported {n} templates to {path}. Open Web Clipper settings, go to any template, and click Import in the top right to add these files.', '无法导出：{e}': 'Couldn’t export: {e}',
 };
 
-/** 中文原文就是键：从同一份词条导出双语字典，避免维护第二份键清单。 */
-export const translations = {
+const TW_PHRASES: readonly [string, string][] = [
+	['微软雅黑', '微軟正黑體'], ['示例数据', '範例資料'], ['手账标签页', '手帳分頁'], ['标签页', '分頁'],
+	['右键菜单', '右鍵選單'], ['菜单', '選單'], ['文件夹', '資料夾'], ['服务器', '伺服器'],
+	['钥匙串', '鑰匙圈'], ['下划线', '底線'], ['短横线', '連字號'], ['压缩包', '壓縮檔'],
+	['手机号', '手機號碼'], ['用户名', '使用者名稱'], ['输入回车', '輸入並按 Enter'], ['锁屏密码', '螢幕鎖定密碼'],
+	['终端命令', '終端機指令'], ['亚克力', '壓克力'], ['自定义', '自訂'], ['触屏', '觸控螢幕'],
+	['里程碑', '里程碑'], ['小宇宙', '小宇宙'], ['理了发', '理了髮'], ['复盘', '復盤'], ['恢复', '恢復'],
+	['重复', '重複'], ['复制', '複製'], ['历史', '歷史'], ['日历', '日曆'], ['月历', '月曆'], ['农历', '農曆'],
+	['计划', '計畫'], ['规划', '規劃'], ['划线', '劃線'], ['占比', '佔比'], ['回车', '按 Enter'],
+	['终端', '終端機'], ['常规', '一般'], ['高级', '進階'], ['当前', '目前'], ['示例', '範例'],
+	['默认', '預設'], ['设置', '設定'], ['配置', '設定'], ['项目', '專案'], ['搜索', '搜尋'],
+	['链接', '連結'], ['网络', '網路'], ['账号', '帳號'], ['账户', '帳戶'], ['登录', '登入'],
+	['粘贴', '貼上'], ['加载', '載入'], ['缓存', '快取'], ['创建', '建立'], ['窗口', '視窗'],
+	['字号', '字體大小'], ['只读', '唯讀'], ['邮箱', '信箱'], ['解压', '解壓縮'], ['文件', '檔案'],
+	['保存', '儲存'], ['设备', '裝置'], ['插件', '外掛'], ['支持', '支援'], ['导入', '匯入'],
+	['导出', '匯出'], ['撤销', '復原'], ['抠图', '去背'], ['打印', '列印'],
+];
+const S2T_FROM = '与专业两个为么义乐习书买于云亚仅从会传体侧储儿关内册写农几击划则刚创删别办务动势区单占历压双发变号听启周唤围国图块坚处备复头夹实宽导层属岛带帮并库应开弃张弹强归当录态总惯愿户扫抠护择挂换据搁摄数无旧时显暂机条来构标栏样档检横欢气汇没测浏滚热状独现画盘着码确离种称竖笔筛签简类粘红约级纪纯纵纸纹线组细织终经结给络统继续维绿缀缓编缘缝缩网联节苹范荐荧获蓝补装观规视览触计订认让议记设评识词译试话该详语误说请诸读调谢败账质贴赖趋跃车轮软轴载辑输边过运还这进连适选递遗邮采里钉钟钥钮铁铅铺链销锁错键长闭间阅阳际陈随隐雾静页顶项顺预频题颜飞饭鹜黄点后对电径闰腊惊蛰谷满';
+const S2T_TO = '與專業兩個為麼義樂習書買於雲亞僅從會傳體側儲兒關內冊寫農幾擊劃則剛創刪別辦務動勢區單佔曆壓雙發變號聽啟週喚圍國圖塊堅處備復頭夾實寬導層屬島帶幫並庫應開棄張彈強歸當錄態總慣願戶掃摳護擇掛換據擱攝數無舊時顯暫機條來構標欄樣檔檢橫歡氣彙沒測瀏滾熱狀獨現畫盤著碼確離種稱豎筆篩籤簡類黏紅約級紀純縱紙紋線組細織終經結給絡統繼續維綠綴緩編緣縫縮網聯節蘋範薦螢獲藍補裝觀規視覽觸計訂認讓議記設評識詞譯試話該詳語誤說請諸讀調謝敗帳質貼賴趨躍車輪軟軸載輯輸邊過運還這進連適選遞遺郵採裡釘鐘鑰鈕鐵鉛鋪鏈銷鎖錯鍵長閉間閱陽際陳隨隱霧靜頁頂項順預頻題顏飛飯鶩黃點後對電徑閏臘驚蟄穀滿';
+const S2T_CHAR = new Map([...S2T_FROM].map((c, i) => [c, S2T_TO[i]!]));
+const TW_SORTED = [...TW_PHRASES].sort((a, b) => b[0].length - a[0].length);
+const TW_MAP = new Map(TW_SORTED);
+const TW_RE = new RegExp(TW_SORTED.map(([k]) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+const mapTwChars = (s: string) => [...s].map((c) => S2T_CHAR.get(c) ?? c).join('');
+
+export function toZhTw(zh: string): string {
+	let out = '', last = 0;
+	for (const m of zh.matchAll(TW_RE)) {
+		out += mapTwChars(zh.slice(last, m.index!)) + TW_MAP.get(m[0])!;
+		last = m.index! + m[0].length;
+	}
+	return out + mapTwChars(zh.slice(last));
+}
+
+const ZH_TW: Record<string, string> = Object.fromEntries(Object.keys(EN).map((key) => [key, toZhTw(key)]));
+
+/** 中文原文就是键：从同一份词条导出多语字典，避免维护多余键清单。 */
+export const translations: Record<Lang, Record<string, string>> = {
 	zh: Object.fromEntries(Object.keys(EN).map((key) => [key, key])),
+	'zh-TW': ZH_TW,
 	en: EN,
 };
 
-const PRESET_CATEGORIES = new Set(['工作', '生活', '个人']);
+const PRESET_CATEGORIES = new Set(['工作', '生活', '个人', '個人']);
 
 /** 只用于首装：分类 id 由首装语言固定，切换显示语言不改用户分类。 */
 export function categoryNames(l: Lang): string[] {
@@ -624,34 +669,44 @@ export function categoryNames(l: Lang): string[] {
 
 /** 外部日程行尾的来源简称：内置服务商用品牌简称，其他 CalDAV 服务叫「日历」，滴答清单订阅叫「滴答」，其他订阅叫「订阅」。 */
 export function calendarSourceName(preset: string): string | undefined {
-	const names: Record<string, [string, string]> = {
-		wecom: ['企微', 'WeCom'], feishu: ['飞书', 'Feishu'], dingtalk: ['钉钉', 'DingTalk'], icloud: ['iCloud', 'iCloud'], custom: ['日历', 'Calendar'],
-		dida365: ['滴答', 'TickTick'], ics: ['订阅', 'ICS'],
+	const names: Record<string, [string, string, string]> = {
+		wecom: ['企微', '企微', 'WeCom'], feishu: ['飞书', '飛書', 'Feishu'], dingtalk: ['钉钉', '釘釘', 'DingTalk'],
+		icloud: ['iCloud', 'iCloud', 'iCloud'], custom: ['日历', '日曆', 'Calendar'],
+		dida365: ['滴答', '滴答', 'TickTick'], ics: ['订阅', '訂閱', 'ICS'],
 	};
 	const pair = names[preset];
-	return pair ? pair[lang === 'zh' ? 0 : 1] : undefined;
+	return pair ? pair[lang === 'zh' ? 0 : lang === 'zh-TW' ? 1 : 2] : undefined;
 }
 
-/** 内置预设分类名在界面显示层跟随当前语言（工作/生活/个人 → Work/Life/Personal），不改动已存 id 与用户自定义名。 */
+/** 内置预设分类名在界面显示层跟随当前语言（工作/生活/个人/個人 → Work/Life/Personal），不改动已存 id 与用户自定义名。 */
 export function displayCategoryName(name: string): string {
-	return PRESET_CATEGORIES.has(name) ? t(name) : name;
+	const key = name === '個人' ? '个人' : name;
+	return PRESET_CATEGORIES.has(name) ? t(key) : name;
 }
 
 /** 首装时固定目录命名；之后切换界面语言不改变存储路径。 */
 export function folderDefaults(l: Lang) {
-	return l === 'zh' ? { monthFolderFormat: 'YYYY年MM月', reviewFolder: '复盘' }
-		: { monthFolderFormat: 'YYYY-MM', reviewFolder: 'Reviews' };
+	if (l === 'zh') return { monthFolderFormat: 'YYYY年MM月', reviewFolder: '复盘' };
+	if (l === 'zh-TW') return { monthFolderFormat: 'YYYY年MM月', reviewFolder: '復盤' };
+	return { monthFolderFormat: 'YYYY-MM', reviewFolder: 'Reviews' };
 }
 
 /** 新存储的语言默认名称；不翻译已有笔记或用户填写的路径和标题。 */
-export const recurringFileNames = { zh: '重复日程.md', en: 'Recurring Events.md' };
+export const recurringFileNames: Record<Lang, string> = { zh: '重复日程.md', 'zh-TW': '重複日程.md', en: 'Recurring Events.md' };
 export function storageDefaults(l: Lang) {
-	return l === 'zh' ? {
+	if (l === 'zh') return {
 		dailyFolder: '日记', weeklyFolder: '周记', monthlyFolder: '月记', habitFolder: '习惯', projectFolder: '项目', travelFolder: '旅行', mediaFolder: '书影音',
 		tasksHeading: '## 待办', notesHeading: '## 快速笔记', summaryHeading: '## 今日总结',
 		focusHeading: '## 本周重点', weeklySummaryHeading: '## 本周总结', goalsHeading: '## 本月目标', monthlySummaryHeading: '## 月度总结',
 		scheduleHeading: '## 日程', spanPrefix: '期间/',
-	} : {
+	};
+	if (l === 'zh-TW') return {
+		dailyFolder: '日記', weeklyFolder: '週記', monthlyFolder: '月記', habitFolder: '習慣', projectFolder: '專案', travelFolder: '旅行', mediaFolder: '書影音',
+		tasksHeading: '## 待辦', notesHeading: '## 快速筆記', summaryHeading: '## 今日總結',
+		focusHeading: '## 本週重點', weeklySummaryHeading: '## 本週總結', goalsHeading: '## 本月目標', monthlySummaryHeading: '## 月度總結',
+		scheduleHeading: '## 日程', spanPrefix: '期間/',
+	};
+	return {
 		dailyFolder: 'Daily', weeklyFolder: 'Weekly', monthlyFolder: 'Monthly', habitFolder: 'Habits', projectFolder: 'Projects', travelFolder: 'Travel', mediaFolder: 'Media',
 		tasksHeading: '## Tasks', notesHeading: '## Notes', summaryHeading: '## Summary',
 		focusHeading: '## Focus', weeklySummaryHeading: '## Weekly summary', goalsHeading: '## Goals', monthlySummaryHeading: '## Monthly review',
@@ -665,6 +720,10 @@ export const mediaNoteNames = {
 	zh: {
 		folders: { book: '书', screen: '影视', music: '音乐' }, author: '作者', director: '导演', artist: '音乐人', host: '主播', creator: '创作者', cast: '主演',
 		year: '年份', cover: '封面', status: '状态', rating: '评分', score: '豆瓣评分', start: '开始日期', finish: '完成日期', review: '短评', intro: '简介', highlights: '划线',
+	},
+	'zh-TW': {
+		folders: { book: '書', screen: '影視', music: '音樂' }, author: '作者', director: '導演', artist: '音樂人', host: '主播', creator: '創作者', cast: '主演',
+		year: '年份', cover: '封面', status: '狀態', rating: '評分', score: '豆瓣評分', start: '開始日期', finish: '完成日期', review: '短評', intro: '簡介', highlights: '劃線',
 	},
 	en: {
 		folders: { book: 'Books', screen: 'Films', music: 'Music' }, author: 'author', director: 'director', artist: 'artist', host: 'host', creator: 'creator', cast: 'cast',
@@ -683,7 +742,9 @@ const EN_IN: Record<Context, Record<string, string>> = {
 
 /** 取当前语言的界面文字；没收录的原样返回（方便发现漏了哪句）。{n} 之类按 vars 替换 */
 export function t(zh: string, vars?: Record<string, string | number>, context?: Context): string {
-	let s = lang === 'zh' ? zh : (context ? EN_IN[context][zh] : undefined) ?? EN[zh] ?? zh;
+	let s = lang === 'zh' ? zh
+		: lang === 'zh-TW' ? (ZH_TW[zh] ?? toZhTw(zh))
+		: (context ? EN_IN[context][zh] : undefined) ?? EN[zh] ?? zh;
 	if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v));
 	return s;
 }
@@ -707,30 +768,33 @@ const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July
 const MONTHS_EN_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const WEEKDAYS_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const WEEKDAYS_TW = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
 const WEEKDAYS_CN_SHORT = ['日', '一', '二', '三', '四', '五', '六'];
 
 export const words = {
 	monthEn: (m: number) => MONTHS_EN[m - 1] ?? '',
 	monthEnShort: (m: number) => MONTHS_EN_SHORT[m - 1] ?? '',
 	/** 图表上的月份小字：「12 月」/「Dec」 */
-	monthShort: (m: number) => (getLang() === 'zh' ? `${m} 月` : MONTHS_EN_SHORT[m - 1] ?? ''),
+	monthShort: (m: number) => (isZh(getLang()) ? `${m} 月` : MONTHS_EN_SHORT[m - 1] ?? ''),
 	weekdayEn: (d: number) => WEEKDAYS_EN[d] ?? '',
-	weekdayCn: (d: number) => WEEKDAYS_CN[d] ?? '',
+	weekdayCn: (d: number) => (lang === 'zh-TW' ? WEEKDAYS_TW[d] : WEEKDAYS_CN[d]) ?? '',
 	weekdayShort: (d: number) => t(WEEKDAYS_CN_SHORT[d] ?? ''),
 	weekday: (d: number) => t(WEEKDAYS_CN[d] ?? ''),
 	/** 窄表头（习惯格子）：中文「一」，英文只取首字母「M」，照纸质习惯表和苹果日历小月历 */
-	weekdayNarrow: (d: number) => (getLang() === 'zh' ? (WEEKDAYS_CN_SHORT[d] ?? '') : (WEEKDAYS_EN[d] ?? '').charAt(0)),
-	month: (m: number) => lang === 'zh' ? `${m} 月` : MONTHS_EN[m - 1] ?? '',
+	weekdayNarrow: (d: number) => (isZh(getLang()) ? (WEEKDAYS_CN_SHORT[d] ?? '') : (WEEKDAYS_EN[d] ?? '').charAt(0)),
+	month: (m: number) => isZh(lang) ? `${m} 月` : MONTHS_EN[m - 1] ?? '',
 };
 
 /** 侧栏月份与农历，由同一处控制显示语言。 */
 export function todayMonth(month: number, lunar: string): string {
-	return lang === 'zh' ? `${month} 月${lunar ? ' · 农历' + lunar : ''}` : words.monthEn(month);
+	if (lang === 'zh') return `${month} 月${lunar ? ' · 农历' + lunar : ''}`;
+	if (lang === 'zh-TW') return `${month} 月${lunar ? ' · 農曆' + toZhTw(lunar) : ''}`;
+	return words.monthEn(month);
 }
 
 /** 一天的完整写法：「2025 年 8 月 14 日」/「2025-08-14」 */
 export function longDate(d: string): string {
-	if (lang !== 'zh') return d;
+	if (!isZh(lang)) return d;
 	return `${Number(d.slice(0, 4))} 年 ${Number(d.slice(5, 7))} 月 ${Number(d.slice(8, 10))} 日`;
 }
 
@@ -738,7 +802,7 @@ export function longDate(d: string): string {
 export function dateRange(a: string, b: string): string {
 	const [y1, m1, d1] = a.split('-').map(Number) as [number, number, number];
 	const [y2, m2, d2] = b.split('-').map(Number) as [number, number, number];
-	if (lang === 'zh') {
+	if (isZh(lang)) {
 		if (y1 !== y2) return `${y1} 年 ${m1} 月 ${d1} 日 – ${y2} 年 ${m2} 月 ${d2} 日`;
 		if (m1 !== m2) return `${y1} 年 ${m1} 月 ${d1} 日 – ${m2} 月 ${d2} 日`;
 		return `${y1} 年 ${m1} 月 ${d1} 日 – ${d2} 日`;
@@ -752,7 +816,7 @@ export function dateRange(a: string, b: string): string {
 export function compactRange(a: string, b: string = a): string {
 	const [, m1, d1] = a.split('-').map(Number) as [number, number, number];
 	const [, m2, d2] = b.split('-').map(Number) as [number, number, number];
-	if (lang === 'zh') {
+	if (isZh(lang)) {
 		if (a === b) return `${m1}月${d1}日`;
 		return m1 === m2 ? `${m1}月${d1}–${d2}日` : `${m1}月${d1}日–${m2}月${d2}日`;
 	}
@@ -763,11 +827,11 @@ export function compactRange(a: string, b: string = a): string {
 /** 时间线的年月标题：「2026 年 12 月」/「December 2026」；ym = 'YYYY-MM' */
 export function yearMonth(ym: string): string {
 	const [y, m] = ym.split('-').map(Number);
-	return lang === 'zh' ? `${y} 年 ${m} 月` : `${words.monthEn(m ?? 1)} ${y}`;
+	return isZh(lang) ? `${y} 年 ${m} 月` : `${words.monthEn(m ?? 1)} ${y}`;
 }
 
 /** 「11 月 27 日」/「Nov 27」 */
 export function monthDay(ymd: string): string {
 	const [, m, d] = ymd.split('-').map(Number);
-	return lang === 'zh' ? `${m} 月 ${d} 日` : `${words.monthEnShort(m ?? 1)} ${d}`;
+	return isZh(lang) ? `${m} 月 ${d} 日` : `${words.monthEnShort(m ?? 1)} ${d}`;
 }

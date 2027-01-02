@@ -43,7 +43,7 @@ export function schedulePath(s: Schedule, daily: { dailyPath(date: string): stri
 }
 export function scheduleKey(s: Schedule): string { return `${s.path ?? s.date}:${s.line}${s.series ? `:${s.date}` : ''}`; }
 
-const ACTUAL_SUFFIX = new RegExp(String.raw`\s*[(（](?:${ACTUAL_MARK.zh}|${ACTUAL_MARK.en})\s+([^()（）]+)[)）]\s*$`, 'i');
+const ACTUAL_SUFFIX = new RegExp(String.raw`\s*[(（](?:${ACTUAL_MARK.zh}|${ACTUAL_MARK['zh-TW']}|${ACTUAL_MARK.en})\s+([^()（）]+)[)）]\s*$`, 'i');
 
 // 只认完整且合法的行尾时段。残缺的手写括号仍属于标题，不能只吞掉其中几段。
 export function splitActual(line: string): { base: string; suffix?: string; actualRanges?: ActualRange[] } {

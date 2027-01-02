@@ -7,7 +7,7 @@ import { parseRepeat } from './repeat';
 export const TASK_RE = /^(\s*)([-*+]|\d+[.)])\s\[(.)\](?:\s(.*))?$/;
 
 /** Tasks 插件和 LexVoice 放在描述后面的字段标记；描述到第一个标记为止 */
-const FIELD_MARKS = ['📅', '⏳', '🛫', '✅', '❌', '➕', '🔁', '⏫', '🔼', '🔽', '🔺', '⏬', '🆔', '⛔', '🏁', '👤', '(来源', '（来源', '<!--'];
+const FIELD_MARKS = ['📅', '⏳', '🛫', '✅', '❌', '➕', '🔁', '⏫', '🔼', '🔽', '🔺', '⏬', '🆔', '⛔', '🏁', '👤', '(来源', '（来源', '(來源', '（來源', '<!--'];
 const BLOCK_ID_RE = /\s\^[A-Za-z0-9-]+\s*$/;
 const TRAILING_COMMENT_RE = /(?:\s*<!--[^>]*-->)+\s*$/;
 const FOCUS_ID = /<!-- lexdays-focus:([0-9a-f]{32})(:plan)? -->/;
@@ -37,7 +37,7 @@ const DUE_TOKEN = /(📅\uFE0F?\s*|@)(\d{4}-\d{2}-\d{2})(?!\d)/y;
 const TIME_RE = /^(\d{1,2}:\d{2})(?:\s*[-–]\s*(\d{1,2}:\d{2}))?\s+/;
 // y 只在扫描位置匹配，不能跳过前面的起始符。
 const WIKILINK_RE = /!?\[\[([^[\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/y;
-const SOURCE_RE = /[（(]来源[:：][^)）]*[)）]/;
+const SOURCE_RE = /[（(](?:来源|來源)[:：][^)）]*[)）]/;
 const SOURCE_AT = new RegExp(SOURCE_RE.source, 'y');
 const ANGLE_URL = /<[a-z][a-z\d+.-]*:\/\/[^>\s]+>/iy;
 const SCHEME_START = /[a-z][a-z\d+.-]*:\/\//iy;

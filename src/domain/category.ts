@@ -1,6 +1,6 @@
 import { cleanHex, colorKey, type ColorKey, type Tone } from './colors';
 import { parseTaskLine } from './task';
-import { categoryNames, t } from '../i18n';
+import { categoryNames, t, type Lang } from '../i18n';
 
 export const PROJECT_CATEGORY = 'lexdays-category';
 
@@ -28,7 +28,7 @@ export function categoryIdError(raw: string, existing: readonly Pick<Category, '
 	return undefined;
 }
 
-export function defaultCategories(lang: 'zh' | 'en'): Category[] {
+export function defaultCategories(lang: Lang): Category[] {
 	const names = categoryNames(lang);
 	return names.map((name, i) => ({ id: name, name, color: (['blue', 'green', 'orange'] as const)[i]! }));
 }

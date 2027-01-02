@@ -231,7 +231,7 @@ export interface LexDaysSettings extends ReturnType<typeof sharedFolderSettings>
 	version: number;
 	tourSeen: number;
 	/** 旧安装的值只保留兼容；显示语言始终跟随 Obsidian。 */
-	language: 'auto' | 'zh' | 'en';
+	language: 'auto' | Lang;
 	openOnStartup: boolean;
 	/** null：按语言默认（中文开、英文关） */
 	showLunar: boolean | null;
@@ -453,7 +453,8 @@ export function migrateSettings(saved: Record<string, unknown>, lang: Lang = 'zh
 	out.blocks = { ...blocks, stickers: typeof blocks?.stickers === 'boolean' ? blocks.stickers : true, inbox: typeof blocks?.inbox === 'boolean' ? blocks.inbox : true };
 	// 第 10 版：只留分类配置，清掉废弃的颜色表；显式清空的分类不恢复默认。
 	for (const parts of [['color', 'Names'], ['tag', 'Colors'], ['span', 'Colors'], ['schedule', 'Colors']]) delete out[parts.join('')];
-	out.categories = out.categories === undefined ? defaultCategories(out.language === 'zh' || out.language === 'en' ? out.language : lang) : cleanCategories(out.categories);
+	const savedLang: Lang = out.language === 'zh' || out.language === 'zh-TW' || out.language === 'en' ? out.language : lang;
+	out.categories = out.categories === undefined ? defaultCategories(savedLang) : cleanCategories(out.categories);
 	out.colorPalette = cleanColorPalette(out.colorPalette);
 	// 日程块样式：没有这一项或值不认识，按默认的荧光笔。
 	out.scheduleStyle = cleanScheduleStyle(out.scheduleStyle);
@@ -469,7 +470,7 @@ export function migrateSettings(saved: Record<string, unknown>, lang: Lang = 'zh
 	// 第 11 版：老用户零迁移，空缺或非法值保持平铺；显式选择嵌套的同步值保留。
 	const folderLayout: FolderLayout = out.folderLayout === 'nested' || out.folderLayout === 'shared' ? out.folderLayout : 'flat';
 	if (typeof out.monthFolderFormat !== 'string' || !out.monthFolderFormat.trim()) {
-		out.monthFolderFormat = folderDefaults(out.language === 'zh' || out.language === 'en' ? out.language : lang).monthFolderFormat;
+		out.monthFolderFormat = folderDefaults(savedLang).monthFolderFormat;
 	}
 	// 第 12 版：项目展示模块默认全开，显式关闭保留，非法值/缺项补齐，丢弃未知键。
 	out.projectWidgets = cleanProjectWidgets(out.projectWidgets);
@@ -484,7 +485,7 @@ export function migrateSettings(saved: Record<string, unknown>, lang: Lang = 'zh
 	for (const key of ['travelEnabled', 'mediaEnabled'] as const) if (typeof out[key] !== 'boolean') delete out[key];
 	// 外部日历：旧设置没有这一项就补默认（关）；只留认识的键。
 	out.caldav = cleanCalDav(out.caldav);
-	const layout = { ...sharedFolderSettings(out, out.language === 'zh' || out.language === 'en' ? out.language : lang), folderLayout };
+	const layout = { ...sharedFolderSettings(out, savedLang), folderLayout };
 	Object.assign(out, layout);
 	for (const key of ['inboxExclude', 'inboxHidden'] as const) {
 		out[key] = Array.isArray(out[key]) ? (out[key] as unknown[]).filter((v): v is string => typeof v === 'string')

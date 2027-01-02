@@ -1,6 +1,6 @@
 // 项目的纯规则（认宽写窄）：识别、状态、截止、终点、里程碑、进度、时间线分组。不读库、不写回。
 // 个人手账不考核：进度比时间慢不算「落后」，输出里没有这个字段；只有「过了截止日还在进行中」算超期。
-import type { Lang } from '../i18n';
+import { isZh, type Lang } from '../i18n';
 import { addDays, diffDays } from './dates';
 import { appendToSection, noteLines, scanNote, splitBom, splitLines, syntaxLine, tasksInNote, THEMATIC_BREAK_RE, type NoteStructure } from './note';
 import { propertyValue, scalarProperty } from './properties';
@@ -14,7 +14,7 @@ const norm = (v: unknown) => (typeof v === 'string' ? v.trim().toLowerCase() : '
 
 export function isProjectType(value: unknown): boolean {
 	const v = norm(value);
-	return v === '项目' || v === 'project';
+	return v === '项目' || v === '專案' || v === '項目' || v === 'project';
 }
 
 /** 旧主页可以一直没有 type。曾依赖显式项目类型的来源不能降级为路径匹配。 */
@@ -26,7 +26,7 @@ export function matchesProjectType(content: string | string[], typed: boolean): 
 /** 模板不是项目（「项目主页模板」也写着 type: 项目）：模板文件夹里的和名字带「模板」的都跳过 */
 export function isTemplatePath(path: string): boolean {
 	const name = path.split('/').pop() ?? path;
-	return /(^|\/)[^/]*(模板|template)[^/]*\//i.test(path) || /模板|template/i.test(name);
+	return /(^|\/)[^/]*(模板|範本|template)[^/]*\//i.test(path) || /模板|範本|template/i.test(name);
 }
 
 export interface ProjectLocation {
@@ -75,8 +75,8 @@ export function projectNotePath(root: string, name: string, subfolder: boolean):
 	return [root, subfolder ? name : '', name + '.md'].filter(Boolean).join('/');
 }
 
-const PAUSED = ['暂停', 'paused', 'on hold', 'on-hold'];
-const DONE = ['已交付', '已完成', '完成', 'delivered', 'done', 'completed', '归档', 'archived'];
+const PAUSED = ['暂停', '暫停', 'paused', 'on hold', 'on-hold'];
+const DONE = ['已交付', '已完成', '完成', 'delivered', 'done', 'completed', '归档', '歸檔', '封存', 'archived'];
 
 /** 没写或认不出当进行中 */
 export function statusOf(value: unknown): ProjectStatus {
@@ -86,7 +86,9 @@ export function statusOf(value: unknown): ProjectStatus {
 
 /** 新写进笔记的值：跟着那篇笔记的语言 */
 export function statusValue(status: ProjectStatus, lang: Lang): string {
-	return lang === 'zh' ? { active: '进行中', paused: '暂停', done: '已完成' }[status] : status;
+	if (lang === 'zh') return { active: '进行中', paused: '暂停', done: '已完成' }[status];
+	if (lang === 'zh-TW') return { active: '進行中', paused: '暫停', done: '已完成' }[status];
+	return status;
 }
 
 /** 界面上的中文原文，显示时再经 t() */
@@ -94,9 +96,9 @@ export function statusLabel(status: ProjectStatus): string {
 	return { active: '进行中', paused: '暂停', done: '已完成' }[status];
 }
 
-export const STATUS_KEYS = ['状态', 'status'] as const;
+export const STATUS_KEYS = ['状态', '狀態', 'status'] as const;
 export const DEADLINE_KEYS = ['截止', 'deadline', 'due', '截止日期'] as const;
-const START_KEYS = ['开始', 'start'] as const;
+const START_KEYS = ['开始', '開始', 'start'] as const;
 
 const dateOf = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v.trim()) ? v.trim().slice(0, 10) : undefined);
 const firstOf = (fm: Record<string, unknown>, keys: readonly string[]) => {
@@ -112,10 +114,10 @@ export function projectProperties(fm: Record<string, unknown>): { start?: string
 	return { start: dateOf(firstOf(fm, START_KEYS)), deadline: deadlineOf(fm), status: statusOf(propertyValue(fm, '状态')) };
 }
 
-/** 项目笔记的语言：type 写「项目」是中文，「project」是英文，都不是用界面语言 */
+/** 项目笔记的语言：type 写「项目」是简中，「專案/項目」是繁中，「project」是英文，都不是用界面语言 */
 export function noteLang(type: unknown, fallback: Lang): Lang {
 	const v = norm(type);
-	return v === '项目' ? 'zh' : v === 'project' ? 'en' : fallback;
+	return v === '项目' ? 'zh' : v === '專案' || v === '項目' ? 'zh-TW' : v === 'project' ? 'en' : fallback;
 }
 
 // ---------- 里程碑 ----------
@@ -161,7 +163,7 @@ export function withMilestone(content: string, text: string, date: string | unde
 			if (at >= section.body && note.skip.has(at)) { section.end = at; break; }
 		}
 	}
-	const next = appendToSection(content, section, lang === 'zh' ? '## 里程碑' : '## Milestones', [line]);
+	const next = appendToSection(content, section, isZh(lang) ? '## 里程碑' : '## Milestones', [line]);
 	const check = scanNote(splitLines(next.content).lines, skipHeadings);
 	return inMilestones(milestoneRanges(check), next.line)
 		&& tasksInNote(check).some((task) => task.line === next.line && task.raw === line) ? next.content : null;
@@ -180,7 +182,7 @@ export interface Goal {
 
 const NO_GOAL: Goal = { text: '', line: -1, raw: '', editable: true };
 const CALLOUT_RE = /^>\s*\[!\w+\][-+]?\s*(.*)$/;
-const GOAL_NAMES = ['定位', '目标', '终点', '愿景', 'goal'];
+const GOAL_NAMES = ['定位', '目标', '目標', '终点', '終點', '愿景', '願景', 'goal'];
 const unquote = (l: string) => l.replace(/^\s*>\s?/, '');
 
 /** 标题是「定位 / 目标 / 终点 / 愿景 / Goal」的提示框里的正文；没有就取属性区之后第一段正文 */
@@ -264,9 +266,9 @@ export function cleanProjectName(raw: string): string {
 
 export function projectTemplate(lang: Lang, opts: { tag?: string } = {}): string {
 	const tags = opts.tag ? [`tags: [${opts.tag}]`] : [];
-	return (lang === 'zh'
-		? ['---', 'type: 项目', '状态: 进行中', '截止:', ...tags, '---', '', '## 里程碑', '', '']
-		: ['---', 'type: project', 'status: active', 'deadline:', ...tags, '---', '', '## Milestones', '', '']).join('\n');
+	if (lang === 'zh') return ['---', 'type: 项目', '状态: 进行中', '截止:', ...tags, '---', '', '## 里程碑', '', ''].join('\n');
+	if (lang === 'zh-TW') return ['---', 'type: 專案', '狀態: 進行中', '截止:', ...tags, '---', '', '## 里程碑', '', ''].join('\n');
+	return ['---', 'type: project', 'status: active', 'deadline:', ...tags, '---', '', '## Milestones', '', ''].join('\n');
 }
 
 // ---------- 进度、超期、停滞 ----------

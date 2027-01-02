@@ -96,18 +96,21 @@ export function cleanCover(v: unknown): string {
 	return s.trim();
 }
 
+import type { Lang } from '../i18n';
+
 const TYPE_WORDS: Record<string, MediaKind> = {
-	book: 'book', books: 'book', ebook: 'book', '书': 'book', '书籍': 'book', '图书': 'book', '读书': 'book',
+	book: 'book', books: 'book', ebook: 'book', '书': 'book', '书籍': 'book', '图书': 'book', '读书': 'book', '書': 'book', '書籍': 'book', '圖書': 'book', '讀書': 'book',
 	movie: 'screen', film: 'screen', tv: 'screen', teleplay: 'screen', series: 'screen', show: 'screen', anime: 'screen', documentary: 'screen',
 	'影视': 'screen', '电影': 'screen', '剧集': 'screen', '电视剧': 'screen', '纪录片': 'screen', '动画': 'screen', '番剧': 'screen',
+	'影視': 'screen', '電影': 'screen', '劇集': 'screen', '電視劇': 'screen', '紀錄片': 'screen', '動畫': 'screen', '番劇': 'screen',
 	music: 'music', album: 'music', song: 'music', podcast: 'music', episode: 'music',
-	'音乐': 'music', '专辑': 'music', '单曲': 'music', '播客': 'music',
+	'音乐': 'music', '专辑': 'music', '单曲': 'music', '播客': 'music', '音樂': 'music', '專輯': 'music', '單曲': 'music',
 };
 
 const FOLDER_WORDS: Record<string, MediaKind> = {
-	'书': 'book', '书籍': 'book', '图书': 'book', '读书': 'book', book: 'book', books: 'book', reading: 'book',
-	'影视': 'screen', '电影': 'screen', '剧集': 'screen', '电视剧': 'screen', movie: 'screen', movies: 'screen', film: 'screen', films: 'screen', tv: 'screen', shows: 'screen',
-	'音乐': 'music', '专辑': 'music', '播客': 'music', music: 'music', album: 'music', albums: 'music', podcast: 'music', podcasts: 'music',
+	'书': 'book', '书籍': 'book', '图书': 'book', '读书': 'book', '書': 'book', '書籍': 'book', '圖書': 'book', '讀書': 'book', book: 'book', books: 'book', reading: 'book',
+	'影视': 'screen', '电影': 'screen', '剧集': 'screen', '电视剧': 'screen', '影視': 'screen', '電影': 'screen', '劇集': 'screen', '電視劇': 'screen', movie: 'screen', movies: 'screen', film: 'screen', films: 'screen', tv: 'screen', shows: 'screen',
+	'音乐': 'music', '专辑': 'music', '播客': 'music', '音樂': 'music', '專輯': 'music', music: 'music', album: 'music', albums: 'music', podcast: 'music', podcasts: 'music',
 };
 
 export function kindWord(v: unknown): MediaKind | null {
@@ -118,9 +121,9 @@ export function kindWord(v: unknown): MediaKind | null {
 	return null;
 }
 
-const WANT = ['want', 'wish', 'wishlist', 'todo', 'toread', 'towatch', 'tolisten', 'planned', 'plantoread', 'plantowatch', '想读', '想看', '想听', '待读', '待看', '待听', '未读', '未看', '未听'];
-const DOING = ['doing', 'do', 'reading', 'watching', 'listening', 'inprogress', 'current', 'started', '在读', '在看', '在听', '正在读', '正在看', '正在听', '阅读中', '读到'];
-const DONE = ['done', 'collect', 'read', 'watched', 'listened', 'finished', 'completed', 'complete', '读过', '看过', '听过', '读完', '看完', '听完', '已读', '已看', '已听', '完成', '已完成'];
+const WANT = ['want', 'wish', 'wishlist', 'todo', 'toread', 'towatch', 'tolisten', 'planned', 'plantoread', 'plantowatch', '想读', '想看', '想听', '待读', '待看', '待听', '未读', '未看', '未听', '想讀', '想聽', '待讀', '待聽', '未讀', '未聽'];
+const DOING = ['doing', 'do', 'reading', 'watching', 'listening', 'inprogress', 'current', 'started', '在读', '在看', '在听', '正在读', '正在看', '正在听', '阅读中', '读到', '在讀', '在聽', '正在讀', '正在聽', '閱讀中', '讀到'];
+const DONE = ['done', 'collect', 'read', 'watched', 'listened', 'finished', 'completed', 'complete', '读过', '看过', '听过', '读完', '看完', '听完', '已读', '已看', '已听', '完成', '已完成', '讀過', '看過', '聽過', '讀完', '聽完', '已讀', '已聽'];
 
 export function statusWord(v: unknown): MediaStatus | null {
 	const s = text(v).toLowerCase().replace(/[\s_-]/g, '');
@@ -156,18 +159,18 @@ export function mediaRating(v: unknown): number {
 	return Math.max(0, Math.min(5, Math.round(n > 5 ? n / 2 : n)));
 }
 
-const TITLE = ['title', '标题', '书名', '片名', '名称', 'name'];
-const CREATOR = ['author', 'authors', '作者', 'director', 'directors', '导演', 'artist', 'artists', 'singer', 'singers', '音乐人', '歌手', '艺术家', 'host', '主播', 'creator', '创作者', 'podcast', '节目'];
-const COVER = ['cover', '封面', 'image', 'poster', '海报', 'coverurl', 'cover_url', 'thumbnail', 'banner', 'img'];
-const STATUS = ['status', '状态', 'mystate', 'readingstatus', '阅读状态', 'state'];
-const RATING = ['rating', '评分', 'myrating', '我的评分', 'stars', '星级', 'rate'];
-const START = ['start', '开始', '开始日期', 'startdate', 'started', 'startedat', 'readingdate', '开始阅读', '开始时间'];
-const FINISH = ['finish', '完成', '完成日期', '读完', '看完', '听完', 'finished', 'finishdate', 'finisheddate', 'finishedat', 'enddate', 'end', 'completed', 'donedate', 'myratingdate', '标记日期'];
-const REVIEW = ['review', '短评', '书评', '影评', '乐评', 'comment', 'mycomment', '感想', 'note', 'myreview'];
-const EXCERPT = ['excerpt', 'excerpts', '划线', '摘录', '书摘', 'quote', 'quotes', 'highlights', 'highlight'];
-const INTRO = ['description', '简介', 'summary', 'intro', 'desc', '内容简介', 'abstract'];
-const YEAR = ['year', '年份', 'pubdate', 'published', 'datepublished', 'releasedate', 'release', '出版年', '上映日期', '发行时间'];
-const URL_KEYS = ['url', 'source', 'link', 'doubanurl', 'douban_url', 'douban', 'weread', 'wereadurl', '链接', '来源'];
+const TITLE = ['title', '标题', '书名', '片名', '名称', '標題', '書名', '名稱', 'name'];
+const CREATOR = ['author', 'authors', '作者', 'director', 'directors', '导演', '導演', 'artist', 'artists', 'singer', 'singers', '音乐人', '音樂人', '歌手', '艺术家', '藝術家', 'host', '主播', '主持人', 'creator', '创作者', '創作者', 'podcast', '节目', '節目'];
+const COVER = ['cover', '封面', 'image', 'poster', '海报', '海報', 'coverurl', 'cover_url', 'thumbnail', 'banner', 'img'];
+const STATUS = ['status', '状态', '狀態', 'mystate', 'readingstatus', '阅读状态', '閱讀狀態', 'state'];
+const RATING = ['rating', '评分', '評分', 'myrating', '我的评分', '我的評分', 'stars', '星级', '星級', 'rate'];
+const START = ['start', '开始', '開始', '开始日期', '開始日期', 'startdate', 'started', 'startedat', 'readingdate', '开始阅读', '開始閱讀', '开始时间', '開始時間'];
+const FINISH = ['finish', '完成', '完成日期', '读完', '讀完', '看完', '听完', '聽完', 'finished', 'finishdate', 'finisheddate', 'finishedat', 'enddate', 'end', 'completed', 'donedate', 'myratingdate', '标记日期', '標記日期'];
+const REVIEW = ['review', '短评', '短評', '书评', '書評', '影评', '影評', '乐评', '樂評', 'comment', 'mycomment', '感想', 'note', 'myreview'];
+const EXCERPT = ['excerpt', 'excerpts', '划线', '劃線', '摘录', '摘錄', '书摘', '書摘', 'quote', 'quotes', 'highlights', 'highlight'];
+const INTRO = ['description', '简介', '簡介', 'summary', 'intro', 'desc', '内容简介', '內容簡介', 'abstract'];
+const YEAR = ['year', '年份', 'pubdate', 'published', 'datepublished', 'releasedate', 'release', '出版年', '上映日期', '发行时间', '發行時間'];
+const URL_KEYS = ['url', 'source', 'link', 'doubanurl', 'douban_url', 'douban', 'weread', 'wereadurl', '链接', '鏈接', '連結', '来源', '來源'];
 const ID_KEYS = ['bookid', 'isbn', 'doubanid', 'douban_id', 'doubanurl', 'douban_url'];
 
 /** 文件夹规范化：去掉首尾斜杠；空串表示不按文件夹识别 */
@@ -196,7 +199,7 @@ function folderKind(path: string, folder: string): MediaKind | null {
 export function parseMedia(path: string, fm: Record<string, unknown> | undefined, folder: string): MediaItem | null {
 	const meta = fm ?? {};
 	const inside = inFolder(path, folder);
-	const typed = kindWord(pick(meta, ['type', '类型', 'category', '类别', 'mediatype'])?.value);
+	const typed = kindWord(pick(meta, ['type', '类型', '類型', 'category', '类别', '類別', 'mediatype'])?.value);
 	const ids = pick(meta, ID_KEYS);
 	if (!inside && !typed && !ids) return null;
 	const isBookId = !!pick(meta, ['bookid', 'isbn']);
@@ -225,7 +228,7 @@ export function parseMedia(path: string, fm: Record<string, unknown> | undefined
 	return {
 		path, basename, kind, status,
 		title: text(pick(meta, TITLE)?.value) || basename,
-		aliases: list(pick(meta, ['aliases', 'alias', '别名'])?.value),
+		aliases: list(pick(meta, ['aliases', 'alias', '别名', '別名'])?.value),
 		creator: text(pick(meta, CREATOR)?.value),
 		...(year ? { year } : {}),
 		cover: cleanCover(pick(meta, COVER)?.value),
@@ -241,24 +244,30 @@ export function parseMedia(path: string, fm: Record<string, unknown> | undefined
 }
 
 /** 新写一个属性时用的键：已有就沿用；否则中文库写中文键，英文库写英文键 */
-export function mediaKey(item: MediaItem, field: keyof MediaKeys, lang: 'zh' | 'en'): string {
+export function mediaKey(item: MediaItem, field: keyof MediaKeys, lang: Lang): string {
 	const own = item.keys[field];
 	if (own) return own;
 	const zh = { status: '状态', rating: '评分', start: '开始日期', finish: '完成日期', review: '短评' } as const;
+	const zhTw = { status: '狀態', rating: '評分', start: '開始日期', finish: '完成日期', review: '短評' } as const;
 	const en = { status: 'status', rating: 'rating', start: 'start', finish: 'finish', review: 'review' } as const;
-	return (lang === 'zh' ? zh : en)[field];
+	return (lang === 'zh' ? zh : lang === 'zh-TW' ? zhTw : en)[field];
 }
 
-/** 写回状态时用的词：沿用原来那套（英文、豆瓣 wish/do/collect 或中文） */
-export function statusValue(kind: MediaKind, status: MediaStatus, previous: unknown): string {
+/** 写回状态时用的词：沿用原来那套（英文、豆瓣 wish/do/collect 或简/繁中文） */
+export function statusValue(kind: MediaKind, status: MediaStatus, previous: unknown, lang: Lang = 'zh'): string {
 	const prev = text(previous).toLowerCase();
 	if (['wish', 'do', 'collect'].includes(prev)) return { want: 'wish', doing: 'do', done: 'collect' }[status];
 	if (/^[a-z]/.test(prev)) return status;
-	return mediaStatusLabel(kind, status);
+	const targetLang: Lang = /[讀聽過]/.test(prev) ? 'zh-TW' : /[读听过]/.test(prev) ? 'zh' : lang;
+	return mediaStatusLabel(kind, status, targetLang);
 }
 
 /** 「在读 / 读过 / 想读」这套词，按作品类别换动词 */
-export function mediaStatusLabel(kind: MediaKind, status: MediaStatus): string {
+export function mediaStatusLabel(kind: MediaKind, status: MediaStatus, lang: Lang = 'zh'): string {
+	if (lang === 'zh-TW') {
+		const verb = kind === 'book' ? '讀' : kind === 'screen' ? '看' : '聽';
+		return status === 'want' ? `想${verb}` : status === 'doing' ? `在${verb}` : `${verb}過`;
+	}
 	const verb = kind === 'book' ? '读' : kind === 'screen' ? '看' : '听';
 	return status === 'want' ? `想${verb}` : status === 'doing' ? `在${verb}` : `${verb}过`;
 }

@@ -1,7 +1,7 @@
 // 官方 Obsidian Web Clipper 的模板（设置 → 连接 →「书影音剪藏模板」导出）：
 // 豆瓣读书、豆瓣电影、豆瓣音乐、小宇宙单集各一个，按网址自动套用，存到书影音文件夹下对应的子文件夹。
 // 属性名与 src/domain/media.ts 的识别规则一致，不装任何第三方插件也能在书影音视图里直接显示。
-import { getLang, storageDefaults, t } from '../i18n';
+import { getLang, storageDefaults, t, toZhTw } from '../i18n';
 import type { MediaKind } from './media';
 
 export interface ClipperProperty { name: string; value: string; type: 'text' | 'multitext' | 'number' | 'date' | 'datetime' | 'checkbox' }
@@ -20,15 +20,15 @@ interface Source { id: string; name: string; kind: MediaKind; sub: string; folde
 	title: string; creator: [string, string]; cover: string; intro: string; extra: ClipperProperty[] }
 
 /** 双链与 Dataview 索引块都是可选的：没装 Dataview 时代码块原样显示，不影响 LexDays */
-function body(source: Source): string {
-	return [
+function body(source: Source, tw = false): string {
+	const text = [
 		`![]({{${source.cover === '{{image}}' ? 'image' : source.cover.replace(/^\{\{|\}\}$/g, '')}}})`,
 		'',
 		`> {{${source.intro.replace(/^\{\{|\}\}$/g, '')}}}`,
 		'',
-		'## 划线',
+		tw ? toZhTw('## 划线') : '## 划线',
 		'',
-		'## 记录',
+		tw ? toZhTw('## 记录') : '## 记录',
 		'',
 		'```dataview',
 		'LIST WITHOUT ID file.link + " · " + file.day',
@@ -38,6 +38,7 @@ function body(source: Source): string {
 		'```',
 		'',
 	].join('\n');
+	return text;
 }
 
 const SOURCES = (folder: string): Source[] => [
@@ -80,30 +81,32 @@ const SOURCES = (folder: string): Source[] => [
 ];
 
 export function clipperTemplates(mediaFolder: string): ClipperTemplate[] {
-	// 没填文件夹时按当前语言取默认书影音文件夹（中文「书影音」、英文「Media」），和设置页默认值同一处
-	const root = mediaFolder.trim().replace(/^\/+|\/+$/g, '') || storageDefaults(getLang()).mediaFolder;
+	// 没填文件夹时按当前语言取默认书影音文件夹（中文「书影音/書影音」、英文「Media」），和设置页默认值同一处
+	const lang = getLang(), tw = lang === 'zh-TW';
+	const loc = (s: string) => (tw ? toZhTw(s) : s);
+	const root = mediaFolder.trim().replace(/^\/+|\/+$/g, '') || storageDefaults(lang).mediaFolder;
 	return SOURCES(root).map((s) => ({
 		schemaVersion: '0.1.0',
 		name: `LexDays · ${t(s.name)}`,
 		behavior: 'create',
 		noteNameFormat: '{{title|safe_name}}',
-		path: `${root}/${s.sub}`,
+		path: `${root}/${loc(s.sub)}`,
 		triggers: s.triggers,
 		properties: [
 			{ name: 'type', value: s.type, type: 'text' },
 			{ name: 'title', value: s.title, type: 'text' },
-			{ name: s.creator[0], value: s.creator[1], type: 'text' },
-			{ name: '封面', value: s.cover, type: 'text' },
-			{ name: '状态', value: s.status, type: 'text' },
-			...s.extra,
-			{ name: '开始日期', value: '', type: 'date' },
-			{ name: '完成日期', value: '', type: 'date' },
-			{ name: '短评', value: '', type: 'text' },
-			{ name: '简介', value: s.intro, type: 'text' },
+			{ name: loc(s.creator[0]), value: s.creator[1], type: 'text' },
+			{ name: loc('封面'), value: s.cover, type: 'text' },
+			{ name: loc('状态'), value: loc(s.status), type: 'text' },
+			...s.extra.map((p) => ({ ...p, name: loc(p.name) })),
+			{ name: loc('开始日期'), value: '', type: 'date' },
+			{ name: loc('完成日期'), value: '', type: 'date' },
+			{ name: loc('短评'), value: '', type: 'text' },
+			{ name: loc('简介'), value: s.intro, type: 'text' },
 			{ name: 'url', value: '{{url}}', type: 'text' },
 			{ name: 'created', value: '{{date}}', type: 'date' },
 		],
-		noteContentFormat: body(s),
+		noteContentFormat: body(s, tw),
 	}));
 }
 

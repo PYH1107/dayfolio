@@ -532,7 +532,7 @@ export default class LexDaysPlugin extends Plugin {
 			changed = true;
 		}
 		if (saved && !saved.monthlySummaryHeading) {
-			this.settings.monthlySummaryHeading = storageDefaults(saved.language === 'zh' || saved.language === 'en' ? saved.language : lang).monthlySummaryHeading;
+			this.settings.monthlySummaryHeading = storageDefaults(saved.language === 'zh' || saved.language === 'zh-TW' || saved.language === 'en' ? saved.language : lang).monthlySummaryHeading;
 		}
 		this.firstToday = !this.settings.overdueSince;
 		if (this.firstToday) { this.settings.overdueSince = todayYmd(); changed = true; }

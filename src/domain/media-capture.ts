@@ -1,6 +1,6 @@
 // 采集书影音（Item 189）：认链接、解析公开的搜索结果和详情、生成作品笔记。全是纯函数，联网在 src/data/media-capture.ts。
 // 豆瓣电影的网页详情常被验证页挡住，所以详情先认手机网页用的公开 JSON，再认网页里的 JSON-LD / OpenGraph。
-import { mediaNoteNames } from '../i18n';
+import { isZh, mediaNoteNames, type Lang } from '../i18n';
 import { mediaStatusLabel, type MediaItem, type MediaKind, type MediaStatus } from './media';
 
 export type CaptureKind = MediaKind | 'all';
@@ -303,10 +303,13 @@ export function mediaFileName(title: string): string {
 }
 
 /** 分类子文件夹：已有哪个就用哪个，都没有按当前语言建 */
-export function mediaSubfolder(root: string, kind: MediaKind, lang: 'zh' | 'en', exists: (path: string) => boolean): string {
-	const other = lang === 'zh' ? 'en' : 'zh';
-	const path = (l: 'zh' | 'en') => `${root}/${mediaNoteNames[l].folders[kind]}`;
-	return !exists(path(lang)) && exists(path(other)) ? path(other) : path(lang);
+export function mediaSubfolder(root: string, kind: MediaKind, lang: Lang, exists: (path: string) => boolean): string {
+	const path = (l: Lang) => `${root}/${mediaNoteNames[l].folders[kind]}`;
+	if (exists(path(lang))) return path(lang);
+	for (const other of ['zh-TW', 'zh', 'en'] as const) {
+		if (other !== lang && exists(path(other))) return path(other);
+	}
+	return path(lang);
 }
 
 /** 库里已有的同一部作品：先比网址，再比同分类同名 */
@@ -319,7 +322,7 @@ export function findExisting(items: readonly MediaItem[], target: Pick<MediaCand
 }
 
 /** 作品笔记：属性名和 src/domain/media.ts 的识别规则一致。JSON 字符串就是合法的 YAML 双引号字符串 */
-export function captureNote(item: MediaCandidate, opts: { status: MediaStatus; rating: number; cover: string; today: string; lang: 'zh' | 'en' }): string {
+export function captureNote(item: MediaCandidate, opts: { status: MediaStatus; rating: number; cover: string; today: string; lang: Lang }): string {
 	const name = mediaNoteNames[opts.lang], q = (v: string) => (v ? JSON.stringify(v) : '');
 	const local = !!opts.cover && !/^https?:/.test(opts.cover);
 	const intro = item.intro.length > 4000 ? `${item.intro.slice(0, 4000)}…` : item.intro;
@@ -333,7 +336,7 @@ export function captureNote(item: MediaCandidate, opts: { status: MediaStatus; r
 		[name.cast, guests ? '' : q(item.cast.slice(0, 10).join(' / ')), true],
 		[name.year, item.year, true],
 		[name.cover, q(local ? `[[${opts.cover}]]` : opts.cover)],
-		[name.status, opts.lang === 'zh' ? q(mediaStatusLabel(item.kind, opts.status)) : opts.status],
+		[name.status, isZh(opts.lang) ? q(mediaStatusLabel(item.kind, opts.status, opts.lang)) : opts.status],
 		[name.rating, opts.rating ? String(opts.rating) : ''],
 		[name.score, item.score, true],
 		[name.start, opts.status === 'doing' ? opts.today : ''],

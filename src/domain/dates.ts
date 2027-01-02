@@ -1,4 +1,5 @@
 // 日期工具（纯函数）。数据层一律用 'YYYY-MM-DD' 字符串，按本地时区算。
+import { getLang, toZhTw } from '../i18n';
 
 export type Ymd = string;
 
@@ -84,7 +85,8 @@ export function lunarParts(s: Ymd): { month: string; day: string } | null {
 	}
 	if (!lunarFmt) return null;
 	const parts = lunarFmt.formatToParts(toDate(s));
-	const month = parts.find((p) => p.type === 'month')?.value ?? '';
+	const rawMonth = parts.find((p) => p.type === 'month')?.value ?? '';
+	const month = getLang() === 'zh-TW' ? toZhTw(rawMonth) : rawMonth;
 	const dayNum = Number(parts.find((p) => p.type === 'day')?.value);
 	if (!month || !dayNum) return null;
 	return { month, day: CN_DAY[dayNum - 1] ?? String(dayNum) };

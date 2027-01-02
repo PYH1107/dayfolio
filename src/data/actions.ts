@@ -3,7 +3,7 @@ import { travelEnabled } from '../domain/travel';
 import { withMood } from '../domain/mood';
 import { type App, parseYaml, TFile } from 'obsidian';
 import { addDays, diffDays, hhmm, todayYmd } from '../domain/dates';
-import { getLang, monthDay, t } from '../i18n';
+import { getLang, isZh, monthDay, t, type Lang } from '../i18n';
 import type { LexDaysSettings } from '../settings/tab';
 import { INBOX_NOTE_PATH, type MilestoneSource, type Task, type TaskIndex } from './index';
 import { addSectionEntry, addSubLine, blockChildren, blockRange, changeSectionEntry, editSubLine, removeSubLine, toggleSubLine, type SubTask, ensureEntryHeading, sectionEntryLine, editLine, insertAfterBlock, insertTaskLines, insertUnderHeading, insertUnderHeadingBefore, ownSummary, summaryOf, parseFileTasks, parseSchedules, removeLine, removeTaskInstance, replaceBlock, setFirstParagraph, splitBom, splitLines, takeBlock, withProjectLink, type FileMemo, type SectionEntry, type SectionEntryChange } from '../domain/note';
@@ -996,13 +996,17 @@ export class Actions {
 
 	/** 读到的那一行还是页面上的值才写；键跟着笔记里已有的写法，没有就按笔记语言新加 */
 	private writeProjectProperty(path: string, expectedFile: TFile | null | undefined, keys: readonly string[],
-		same: (raw: string) => boolean, value: (lang: 'zh' | 'en') => string | null): Promise<boolean> {
+		same: (raw: string) => boolean, value: (lang: Lang) => string | null): Promise<boolean> {
 		return this.modifyProject(path, expectedFile, t('已改好'), () => (c) => {
 			const lang = noteLang(scalarProperty(c, 'type')?.value, getLang());
-			const key = keys.find((k) => scalarProperty(c, k)) ?? keys[lang === 'zh' ? 0 : 1]!;
+			const defaultKey = lang === 'zh-TW' && keys.includes('狀態') ? '狀態'
+				: isZh(lang) ? keys[0]!
+				: keys.find((k) => /^[a-z]/.test(k))!;
+			const key = keys.find((k) => scalarProperty(c, k)) ?? defaultKey;
 			const cur = scalarProperty(c, key);
 			if (!same(cur?.value ?? '')) return null;
-			return setScalarProperty(parseYaml, c, key, undefined, value(key === keys[0] ? 'zh' : key === keys[1] ? 'en' : lang), keys);
+			const valueLang: Lang = key === '狀態' ? 'zh-TW' : key === '状态' ? 'zh' : /^[a-z]/.test(key) ? 'en' : lang;
+			return setScalarProperty(parseYaml, c, key, undefined, value(valueLang), keys);
 		}, keys);
 	}
 
@@ -1283,7 +1287,7 @@ export class Actions {
 				if (value === undefined) continue;
 				const key = propertyKey(fm, fields[field], getLang());
 				fm[key] = field === 'frequency' && typeof value === 'string'
-					? frequencyForLanguage(value, key === 'frequency' ? 'en' : 'zh') : value;
+					? frequencyForLanguage(value, key === 'frequency' ? 'en' : key === '頻率' ? 'zh-TW' : 'zh') : value;
 			}
 		}));
 	}

@@ -6,31 +6,45 @@ const KEYS = {
 	'习惯': 'habits', '频率': 'frequency', '开始': 'start', '结束': 'end',
 	'显示在侧栏': 'showInSidebar', '心情': 'mood', '状态': 'status', '截止': 'deadline',
 } as const;
+const TW_KEYS = {
+	'习惯': '習慣', '频率': '頻率', '开始': '開始', '结束': '結束',
+	'显示在侧栏': '顯示在側欄', '心情': '心情', '状态': '狀態', '截止': '截止',
+} as const;
+const TW_ONLY = new Set(['習慣', '頻率', '開始', '結束', '顯示在側欄', '狀態']);
+const CN_ONLY = new Set(['习惯', '频率', '开始', '结束', '显示在侧栏', '状态']);
 export type Property = keyof typeof KEYS;
 const owns = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);
 
 export function propertyValue(fm: Record<string, unknown>, name: Property): unknown {
-	return owns(fm, name) ? fm[name] : fm[KEYS[name]];
+	if (owns(fm, name)) return fm[name];
+	if (owns(fm, TW_KEYS[name])) return fm[TW_KEYS[name]];
+	return fm[KEYS[name]];
 }
 
 export function propertyKey(fm: Record<string, unknown>, name: Property, fallback: Lang): string {
 	if (owns(fm, name)) return name;
+	if (owns(fm, TW_KEYS[name])) return TW_KEYS[name];
 	if (owns(fm, KEYS[name])) return KEYS[name];
 	for (const key of Object.keys(fm)) {
-		if (owns(KEYS, key)) return name;
+		if (TW_ONLY.has(key)) return TW_KEYS[name];
+		if (CN_ONLY.has(key)) return name;
 		if (Object.values(KEYS).some((v) => v === key)) return KEYS[name];
 	}
+	if (fm.type === '專案' || fm.type === '項目') return TW_KEYS[name];
 	if (fm.type === '项目') return name;
 	if (fm.type === 'project') return KEYS[name];
-	return fallback === 'zh' ? name : KEYS[name];
+	for (const key of Object.keys(fm)) {
+		if (owns(KEYS, key)) return fallback === 'zh-TW' ? TW_KEYS[name] : name;
+	}
+	return fallback === 'zh-TW' ? TW_KEYS[name] : fallback === 'zh' ? name : KEYS[name];
 }
 
-/** 习惯频率统一成中文写法：每天、工作日、每周N次（1–7）、每N天（N ≥ 2）；英文写法 daily / weekdays / 3 times a week / every 2 days 也认 */
+/** 习惯频率统一成中文写法：每天、工作日、每周N次（1–7）、每N天（N ≥ 2）；繁中每週N次与英文写法也认 */
 export function frequencyValue(value: unknown): string {
 	if (value === 'weekdays' || value === '工作日') return '工作日';
 	if (typeof value === 'string') {
 		const v = value.trim();
-		const weekly = /^每周\s*(\d+)\s*次$/.exec(v) ?? /^(\d+)\s*(?:x|times?)\s*(?:a|per)\s*week$/i.exec(v);
+		const weekly = /^每[周週]\s*(\d+)\s*次$/.exec(v) ?? /^(\d+)\s*(?:x|times?)\s*(?:a|per)\s*week$/i.exec(v);
 		if (weekly) return `每周${Math.min(7, Math.max(1, Number(weekly[1])))}次`;
 		const every = /^每\s*(\d+)\s*天$/.exec(v) ?? /^every\s*(\d+)\s*days?$/i.exec(v);
 		if (every) return Number(every[1]) >= 2 ? `每${Number(every[1])}天` : '每天';
@@ -45,6 +59,7 @@ export function habitFrequencyKey(value: unknown): 'daily' | 'weekdays' {
 
 export function frequencyForLanguage(value: string, lang: Lang): string {
 	const normalized = frequencyValue(value);
+	if (lang === 'zh-TW') return normalized.replace('每周', '每週');
 	if (lang !== 'en') return normalized;
 	const weekly = /^每周(\d+)次$/.exec(normalized);
 	if (weekly) return weekly[1] === '1' ? '1 time a week' : `${weekly[1]} times a week`;

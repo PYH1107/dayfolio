@@ -5,7 +5,7 @@
 	// 拼贴的位置存在插件设置里，正文只有 ![[图|标签]]。
 	import { onMount, untrack } from 'svelte';
 	import type LexDaysPlugin from '../../main';
-	import { getLang, t, words } from '../../i18n';
+	import { isZh, t, words } from '../../i18n';
 	import { todayYmd } from '../../domain/dates';
 	import { BASEMAP } from '../../domain/travel-basemap';
 	import { clusterPlaces, project as geoProject, projectedBounds, type PlaceCluster } from '../../domain/travel-geo';
@@ -21,7 +21,7 @@
 	let { plugin, tick, year, path = null, readonly = false, initialTrips, onOpen }:
 		{ plugin: LexDaysPlugin; tick: number; year: string; path?: string | null; readonly?: boolean; initialTrips?: Trip[]; onOpen: (path: string | null) => void } = $props();
 
-	const zh = getLang() === 'zh';
+	const zh = isZh();
 	let trips = $state<Trip[]>(untrack(() => initialTrips ?? []));
 	let loaded = $state(untrack(() => !!initialTrips));
 	let missing = $state<string[]>([]);

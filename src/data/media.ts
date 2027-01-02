@@ -218,7 +218,7 @@ export class MediaLibrary {
 		const lang = getLang();
 		return this.setProperty(item, (fm) => {
 			const key = mediaKey(item, 'status', lang);
-			fm[key] = statusValue(item.kind, status, fm[key]);
+			fm[key] = statusValue(item.kind, status, fm[key], lang);
 			if (status === 'doing' && !item.start) fm[mediaKey(item, 'start', lang)] = today;
 			if (status === 'done' && !item.finish) fm[mediaKey(item, 'finish', lang)] = today;
 		});

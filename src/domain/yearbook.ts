@@ -1,5 +1,6 @@
 // 全年计划本：一整年的页序和页内跳转目标（纯函数）。
 // 页序：年总览 → My 100 → 1–12 月 → 覆盖全年每一天的周页（按用户的周首日，53 或 54 页）。
+import { getLang, toZhTw } from '../i18n';
 import { addDays, diffDays, weekNumber, weekStart, type Ymd } from './dates';
 
 export type YearbookContent = 'records' | 'blank';
@@ -68,11 +69,12 @@ export function solarTerms(year: number): Map<Ymd, string> {
 	const result = new Map<Ymd, string>();
 	if (year < 2001 || year > 2099) return result;
 	const y = year - 2000;
+	const tw = getLang() === 'zh-TW';
 	TERMS.forEach(([name, c], index) => {
 		const month = Math.floor(index / 2) + 1;
 		const leap = index < 4 ? Math.floor((y - 1) / 4) : Math.floor(y / 4);
 		const day = Math.floor(y * 0.2422 + c) - leap + (TERM_FIX[`${year}-${index}`] ?? 0);
-		result.set(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, name);
+		result.set(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`, tw ? toZhTw(name) : name);
 	});
 	return result;
 }
